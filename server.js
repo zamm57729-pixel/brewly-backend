@@ -36,7 +36,9 @@ app.get("/", (req, res) => {
 // Tes koneksi database
 app.get("/api/test", async (req, res) => {
     try {
-        const [rows] = await db.query("SELECT DATABASE() AS database_name");
+        const [rows] = await db.query(
+            "SELECT DATABASE() AS database_name"
+        );
 
         res.json({
             message: "Database connected successfully!",
@@ -50,7 +52,7 @@ app.get("/api/test", async (req, res) => {
     }
 });
 
-// Daftar endpoint API
+// API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/products", productRoutes);
@@ -59,26 +61,40 @@ app.use("/api/users", userRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/reports", reportRoutes);
 
-// Menangani error upload gambar dari multer
+// Error handler
 app.use((err, req, res, next) => {
     if (err instanceof multer.MulterError) {
         if (err.code === "LIMIT_FILE_SIZE") {
-            return res.status(400).json({ message: "Ukuran gambar maksimal 2 MB" });
+            return res.status(400).json({
+                message: "Ukuran gambar maksimal 2 MB"
+            });
         }
-        return res.status(400).json({ message: "Upload gambar gagal: " + err.message });
+
+        return res.status(400).json({
+            message: "Upload gambar gagal: " + err.message
+        });
     }
 
     if (err.message && err.message.includes("Format gambar")) {
-        return res.status(400).json({ message: err.message });
+        return res.status(400).json({
+            message: err.message
+        });
     }
 
     console.error(err);
-    return res.status(500).json({ message: "Terjadi kesalahan pada server" });
+
+    return res.status(500).json({
+        message: "Terjadi kesalahan pada server"
+    });
 });
 
-// Jalankan server
-const PORT = process.env.PORT || 5000;
+// Jalankan server lokal saja
+if (require.main === module) {
+    const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-    console.log(`Brewly API running at http://localhost:${PORT}`);
-});
+    app.listen(PORT, () => {
+        console.log(`Brewly API running at http://localhost:${PORT}`);
+    });
+}
+
+module.exports = app;
