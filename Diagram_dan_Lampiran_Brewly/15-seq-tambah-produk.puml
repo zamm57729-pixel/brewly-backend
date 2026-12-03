@@ -1,0 +1,67 @@
+@startuml 15-seq-tambah-produk
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam sequence {
+  ArrowColor #5A4032
+  LifeLineBorderColor #8B5E3C
+  ParticipantBackgroundColor #FBF3E8
+  ParticipantBorderColor #8B5E3C
+  ActorBackgroundColor #EADBC8
+}
+autonumber
+
+actor "Admin" as P
+participant "Flutter\nAdminProductFormScreen" as F
+participant "ApiService" as A
+participant "Express\nPOST /api/products" as R
+participant "verifyToken + isAdmin" as M
+participant "multer upload" as U
+participant "ProductController" as C
+participant "Cloudinary" as CL
+database "MySQL\nproducts" as DB
+
+P -> F : buka form Tambah Produk
+F -> A : getCategories()
+A --> F : List<Category>
+P -> F : isi nama, kategori, harga, stok,\ndeskripsi, gambar (opsional)
+P -> F : tekan "Tambah Produk"
+F -> F : validasi form
+F -> A : saveProduct(...)
+A -> R : POST multipart/form-data + Bearer token
+R -> M : verifyToken
+M -> DB : SELECT role, is_active FROM users WHERE id_user = ?
+DB --> M : data user
+alt role bukan admin
+  M --> R : 403 "Endpoint ini hanya untuk admin"
+  R --> A : response JSON
+  A --> F : ApiException
+  F --> P : SnackBar error
+else role admin
+  M -> U : lanjut ke upload.single("gambar")
+  U --> R : file ditahan di memory
+  R -> C : createProduct(req, res)
+  C -> C : validasi nama, id_category, harga >= 0, stok >= 0
+  C -> DB : SELECT id_category FROM categories
+  alt kategori tidak ada
+    C --> R : 400 "Kategori tidak ditemukan"
+  else kategori valid
+    opt ada file gambar
+      C -> CL : upload_stream(folder: brewly/products)
+      CL --> C : secure_url
+    end
+    C -> DB : INSERT INTO products (...)
+    alt insert gagal
+      C -> CL : hapus gambar yatim (jika ada)
+      C --> R : 500
+    else insert berhasil
+      C -> DB : SELECT produk baru
+      C --> R : 201 { data produk }
+      R --> A : JSON
+      A --> F : Product
+      F --> P : kembali + daftar disegarkan
+    end
+  end
+end
+@enduml

@@ -1,0 +1,98 @@
+@startuml 01-use-case
+left to right direction
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #5A4032
+skinparam ArrowThickness 1.1
+skinparam actorStyle awesome
+skinparam nodesep 16
+skinparam ranksep 40
+skinparam usecase {
+  BackgroundColor #FBF3E8
+  BorderColor #8B5E3C
+  FontSize 12
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #6F4E37
+  BorderThickness 1.4
+}
+
+actor "Pengguna\n(umum)" as Umum
+actor "Admin" as Admin
+actor "Kasir" as Kasir
+actor "User /\nPelanggan" as Pelanggan
+
+Admin -up-|> Umum
+Kasir -up-|> Umum
+Pelanggan -up-|> Umum
+
+rectangle "Sistem Brewly" {
+  usecase "Registrasi akun" as UC01
+  usecase "Login dan validasi role" as UC02
+  usecase "Logout" as UC03
+  usecase "Kelola profil" as UC14
+  usecase "Ganti password" as UC15
+  usecase "Verifikasi token JWT dan role" as UC18
+
+  usecase "Kelola kategori" as UC04
+  usecase "Kelola produk dan gambar" as UC05
+  usecase "Atur harga dan stok" as UC06
+  usecase "Kelola akun kasir" as UC13
+  usecase "Lihat laporan penjualan" as UC17
+  usecase "Lihat dashboard admin" as UC16
+
+  usecase "Buat transaksi / checkout" as UC08
+  usecase "Pilih metode pembayaran" as UC09
+  usecase "Proses pembayaran" as UC10
+  usecase "Batalkan transaksi" as UC11
+  usecase "Lihat dashboard kasir" as UC19
+
+  usecase "Lihat daftar dan detail produk" as UC07
+  usecase "Lihat riwayat dan detail pesanan" as UC12
+  usecase "Lihat dashboard pelanggan" as UC20
+}
+
+Umum --> UC02
+Umum --> UC03
+Umum --> UC14
+Umum --> UC15
+
+Admin --> UC04
+Admin --> UC05
+Admin --> UC06
+Admin --> UC13
+Admin --> UC17
+Admin --> UC16
+Admin --> UC08
+Admin --> UC10
+Admin --> UC11
+Admin --> UC12
+
+Kasir --> UC07
+Kasir --> UC08
+Kasir --> UC09
+Kasir --> UC10
+Kasir --> UC11
+Kasir --> UC12
+Kasir --> UC19
+
+Pelanggan --> UC01
+Pelanggan --> UC07
+Pelanggan --> UC08
+Pelanggan --> UC09
+Pelanggan --> UC12
+Pelanggan --> UC20
+
+UC02 ..> UC18 : <<include>>
+UC05 ..> UC18 : <<include>>
+UC08 ..> UC18 : <<include>>
+UC13 ..> UC18 : <<include>>
+UC17 ..> UC18 : <<include>>
+
+UC05 ..> UC06 : <<extend>>
+UC08 ..> UC09 : <<include>>
+UC10 ..> UC11 : <<extend>>
+@enduml

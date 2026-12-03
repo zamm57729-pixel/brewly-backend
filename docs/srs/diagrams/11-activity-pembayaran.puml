@@ -1,0 +1,52 @@
+@startuml 11-activity-pembayaran
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam ActivityBackgroundColor #FBF3E8
+skinparam ActivityBorderColor #8B5E3C
+skinparam ActivityDiamondBackgroundColor #EADBC8
+skinparam ArrowColor #5A4032
+
+|Admin / Kasir|
+start
+:Membuka detail transaksi\n(status pending);
+if (Boleh memproses?) then (tidak)
+  :Tombol tindakan tidak ditampilkan;
+  stop
+else (ya)
+endif
+:Memilih "Bayar Sekarang"\natau "Batalkan";
+:Mengonfirmasi dialog;
+|Aplikasi Flutter|
+:PATCH /api/orders/:id/status\n{status, payment_method?};
+|Backend Express.js|
+:verifyToken + allowRoles(admin, kasir);
+:BEGIN TRANSACTION + SELECT FOR UPDATE;
+if (Kasir dan bukan transaksinya?) then (ya)
+  :ROLLBACK + 403;
+  stop
+else (tidak)
+endif
+if (status masih pending?) then (tidak)
+  :ROLLBACK + 409\n"Transaksi sudah final";
+  stop
+else (ya)
+endif
+if (status = cancelled?) then (ya)
+  :UPDATE products\nSET stok = stok + jumlah;
+else (tidak)
+endif
+|Database MySQL|
+:UPDATE orders SET status, payment_method;
+|Backend Express.js|
+:COMMIT + 200;
+|Aplikasi Flutter|
+:Menampilkan pesan hasil;
+if (status = paid?) then (ya)
+  :Membuka struk pembayaran;
+else (tidak)
+  :Menyegarkan detail transaksi;
+endif
+stop
+@enduml

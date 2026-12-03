@@ -1,0 +1,58 @@
+@startuml 17-seq-checkout
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam sequence {
+  ArrowColor #5A4032
+  LifeLineBorderColor #8B5E3C
+  ParticipantBackgroundColor #FBF3E8
+  ParticipantBorderColor #8B5E3C
+  ActorBackgroundColor #EADBC8
+  DatabaseBackgroundColor #EADBC8
+}
+autonumber
+
+actor "User / Pelanggan" as P
+participant "Flutter\nCheckoutScreen" as F
+participant "ApiService" as A
+participant "Express\nPOST /api/orders" as R
+participant "verifyToken" as M
+participant "OrderController" as C
+database "MySQL" as DB
+
+P -> F : buka Checkout (keranjang terisi)
+F -> F : tampilkan ringkasan + total sementara
+P -> F : isi nama pemesan, pilih metode, catatan
+P -> F : tekan "Buat Pesanan"
+F -> A : createOrder(items: [{id_product, jumlah}])
+A -> R : POST /api/orders {items, payment_method} + token
+R -> M : verifyToken
+M -> DB : SELECT id_user, nama, role, is_active FROM users
+DB --> M : data user
+M --> R : req.user
+R -> C : createOrder(req, res)
+C -> C : validasi items dan payment_method
+C -> DB : BEGIN TRANSACTION
+loop setiap item
+  C -> DB : SELECT ... FROM products WHERE id_product = ? FOR UPDATE
+  DB --> C : produk (harga, stok, is_available)
+  alt produk tidak ada / tidak tersedia / stok kurang
+    C -> DB : ROLLBACK
+    C --> R : 400 pesan stok atau produk
+  else item valid
+    C -> C : subtotal = harga x jumlah\ntotal_harga += subtotal
+    C -> DB : UPDATE products SET stok = stok - jumlah
+  end
+end
+C -> DB : INSERT INTO orders (id_user, order_number,\n customer_name, total_harga, payment_method, catatan)
+DB --> C : id_order
+C -> DB : INSERT INTO order_details (per item)
+C -> DB : COMMIT
+C --> R : 201 { id_order, order_number, total_harga, status: pending }
+R --> A : JSON
+A --> F : Order
+F -> F : Cart.kosongkan()
+F --> P : dialog "Pesanan Berhasil"
+F -> P : pindah ke tab Riwayat
+@enduml

@@ -175,8 +175,10 @@ const createProduct = async (req, res) => {
                 const hasil = await unggahGambar(req.file.buffer);
                 gambar = hasil.secure_url;
             } catch (error) {
-                console.error("Upload Cloudinary error:", error.message);
-                return res.status(500).json({ message: "Gagal mengunggah gambar ke Cloudinary" });
+                console.error("Upload Cloudinary error:", error.http_code || "-", error.name, error.message);
+                return res.status(500).json({
+                    message: "Gagal mengunggah gambar ke Cloudinary: " + (error.message || "penyebab tidak diketahui")
+                });
             }
         }
 
@@ -281,8 +283,10 @@ const updateProduct = async (req, res) => {
                 gambarBaru = hasil.secure_url;
                 gambar = gambarBaru;
             } catch (error) {
-                console.error("Upload Cloudinary error:", error.message);
-                return res.status(500).json({ message: "Gagal mengunggah gambar ke Cloudinary" });
+                console.error("Upload Cloudinary error:", error.http_code || "-", error.name, error.message);
+                return res.status(500).json({
+                    message: "Gagal mengunggah gambar ke Cloudinary: " + (error.message || "penyebab tidak diketahui")
+                });
             }
         }
 

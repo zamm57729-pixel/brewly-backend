@@ -1,0 +1,83 @@
+@startuml 15-erd
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam linetype ortho
+skinparam ArrowColor #5A4032
+skinparam entity {
+  BackgroundColor #FBF3E8
+  BorderColor #8B5E3C
+  FontSize 12
+}
+
+entity "users" as users {
+  * id_user : INT <<PK>>
+  --
+  * nama : VARCHAR(100)
+  * email : VARCHAR(100) <<UNIQUE>>
+  * password_hash : VARCHAR(255)
+  * role : ENUM('admin','kasir','user')
+  * is_active : BOOLEAN
+  created_at : TIMESTAMP
+  updated_at : TIMESTAMP
+}
+
+entity "categories" as categories {
+  * id_category : INT <<PK>>
+  --
+  * nama_kategori : VARCHAR(100) <<UNIQUE>>
+  deskripsi : TEXT
+  created_at : TIMESTAMP
+  updated_at : TIMESTAMP
+}
+
+entity "products" as products {
+  * id_product : INT <<PK>>
+  --
+  * id_category : INT <<FK>>
+  * nama_produk : VARCHAR(150)
+  deskripsi : TEXT
+  * harga : DECIMAL(12,2)
+  * stok : INT
+  gambar : VARCHAR(255)
+  * is_available : BOOLEAN
+  created_at : TIMESTAMP
+  updated_at : TIMESTAMP
+}
+
+entity "orders" as orders {
+  * id_order : INT <<PK>>
+  --
+  * id_user : INT <<FK>>
+  * order_number : VARCHAR(30) <<UNIQUE>>
+  customer_name : VARCHAR(100)
+  * total_harga : DECIMAL(12,2)
+  * payment_method : ENUM('cash','qris','transfer')
+  * status : ENUM('pending','paid','cancelled')
+  catatan : TEXT
+  created_at : TIMESTAMP
+  updated_at : TIMESTAMP
+}
+
+entity "order_details" as order_details {
+  * id_detail : INT <<PK>>
+  --
+  * id_order : INT <<FK>>
+  * id_product : INT <<FK>>
+  * jumlah : INT
+  * harga_satuan : DECIMAL(12,2)
+  * subtotal : DECIMAL(12,2)
+  created_at : TIMESTAMP
+}
+
+users ||--o{ orders : "membuat 1..N"
+categories ||--o{ products : "menaungi 1..N"
+orders ||--|{ order_details : "memuat 1..N"
+products ||--o{ order_details : "dipesan 1..N"
+
+note bottom of orders
+  UNIQUE (id_order, id_product) pada order_details
+  membuat satu produk hanya muncul sekali per transaksi.
+end note
+@enduml
